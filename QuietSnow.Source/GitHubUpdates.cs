@@ -41,6 +41,7 @@ internal static class GitHubUpdates
 
 	private static HttpClient CreateClient()
 	{
+		ServicePointManager.SecurityProtocol = SecurityProtocolType.SystemDefault;
 		var client = new HttpClient { Timeout = TimeSpan.FromSeconds(25), MaxResponseContentBufferSize = ExecutableLimit };
 		client.DefaultRequestHeaders.UserAgent.ParseAdd("QuietSnow-Windows");
 		return client;

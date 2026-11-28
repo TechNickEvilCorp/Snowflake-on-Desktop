@@ -31,17 +31,14 @@ internal static class ExtraTraffic
 
 	private static SoundPlayer siren;
 
-	internal static void Build(FlowLayoutPanel panel, Preferences prefs)
+	internal static void AddVehicleChoices(FlowLayoutPanel parent, Preferences prefs)
 	{
-		WinterMotion.BuildFrequencies(panel, prefs);
-		FlowLayoutPanel parent = VehicleOptions.MakeGroup(panel, "Другие машины", prefs, 149);
 		VehicleOptions.Check(parent, "BMW 1 Series · хэтчбек", 131072, prefs.VehicleMask);
 		VehicleOptions.Check(parent, "Mercedes E-Class", 262144, prefs.VehicleMask);
 		VehicleOptions.Check(parent, "TANK 300 · белый и серый", 524288, prefs.VehicleMask);
 		VehicleOptions.Check(parent, "HAVAL H3", 1048576, prefs.VehicleMask);
 		VehicleOptions.Check(parent, "LADA Iskra SW", 2097152, prefs.VehicleMask);
 		VehicleOptions.Check(parent, "Московская скорая", 4194304, prefs.VehicleMask);
-		VehicleOptions.Check(parent, "Звук сирены скорой", 8388608, prefs.VehicleMask);
 	}
 
 	internal static void Read(Preferences prefs, string line)

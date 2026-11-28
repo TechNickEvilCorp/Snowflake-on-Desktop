@@ -70,7 +70,7 @@ internal static class VehicleOptions
 		comboBox2.SelectedIndexChanged += ChangePace;
 		flowLayoutPanel4.Controls.Add(comboBox2);
 		flowLayoutPanel2.Controls.Add(flowLayoutPanel4);
-		FlowLayoutPanel parent = MakeGroup(flowLayoutPanel2, "Транспорт", prefs, 190);
+		FlowLayoutPanel parent = MakeGroup(flowLayoutPanel2, "Транспорт", prefs, 268);
 		Check(parent, "Subaru Impreza", 2, prefs.VehicleMask);
 		Check(parent, "Снегоуборочная техника", 4, prefs.VehicleMask);
 		Check(parent, "Range Rover и Touareg", 8, prefs.VehicleMask);
@@ -85,13 +85,15 @@ internal static class VehicleOptions
 			Check(parent, "Volkswagen «Жук» SIG RAY", 32768, prefs.VehicleMask);
 		}
 		Check(parent, "Эвакуатор на маршруте", 65536, prefs.VehicleMask);
-		ExtraTraffic.Build(flowLayoutPanel2, prefs);
+		ExtraTraffic.AddVehicleChoices(parent, prefs);
 		FlowLayoutPanel parent2 = MakeGroup(flowLayoutPanel2, "Поведение", prefs, 122);
 		Check(parent2, "Дрифт вокруг снеговиков", 512, prefs.VehicleMask);
 		Check(parent2, "Щётка и снегопогрузчик", 2048, prefs.VehicleMask);
 		Check(parent2, "Пробуксовка Range Rover", 4096, prefs.VehicleMask);
 		Check(parent2, "Автоматическая буксировка", 1024, prefs.VehicleMask);
 		Check(parent2, "Щелчок и движение мышью", 8192, prefs.VehicleMask);
+		Check(parent2, "Звук сирены скорой", 8388608, prefs.VehicleMask);
+		WinterMotion.BuildFrequencies(flowLayoutPanel2, prefs);
 		flowLayoutPanel2.Controls.Add(new Label
 		{
 			AutoSize = true,

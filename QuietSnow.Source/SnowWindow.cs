@@ -948,7 +948,7 @@ public sealed class SnowWindow : Form
 		catch (Exception error)
 		{
 			if (manual && !closing)
-				MessageBox.Show("Не удалось обновить приложение.\n" + error.Message, "Тихий снег");
+				MessageBox.Show("Не удалось обновить приложение.\n" + error.GetBaseException().Message, "Тихий снег");
 		}
 		finally
 		{
