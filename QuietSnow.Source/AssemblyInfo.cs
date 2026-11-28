@@ -19,11 +19,11 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyFileVersion("2.0.4.0")]
+[assembly: AssemblyFileVersion("2.0.5.0")]
 [assembly: AssemblyInformationalVersion("V2")]
 [assembly: CompilationRelaxations(8)]
 [assembly: AssemblyProduct("Тихий снег")]
 [assembly: AssemblyTitle("Тихий снег")]
 [assembly: RuntimeCompatibility(WrapNonExceptionThrows = true)]
-[assembly: AssemblyVersion("2.0.4.0")]
+[assembly: AssemblyVersion("2.0.5.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]

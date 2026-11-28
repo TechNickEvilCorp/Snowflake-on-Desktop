@@ -36,6 +36,9 @@ public sealed class SnowWindow : Form
 	private readonly Preferences preferences = Preferences.Load(Preferences.FilePath);
 
 	private ToolStripMenuItem pauseItem;
+	private ToolStripMenuItem snowDriveItem;
+	private readonly System.Windows.Forms.Timer pauseTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+	private DateTime? resumeAt;
 	private readonly System.Windows.Forms.Timer updateTimer = new System.Windows.Forms.Timer { Interval = 5000 };
 	private bool updateBusy;
 
@@ -161,6 +164,7 @@ public sealed class SnowWindow : Form
 
 	private void ApplyPreferences()
 	{
+		world.EffectPreferences = preferences;
 		VehicleOptions.Apply(world, preferences);
 		world.GarlandEnabled = preferences.Garland;
 		world.SetIntensity(preferences.Intensity);
@@ -206,12 +210,16 @@ public sealed class SnowWindow : Form
 			}
 			stringBuilder.AppendLine("Экран " + ++num + (screen.Primary ? " · основной" : ""));
 			stringBuilder.AppendLine(screen.Bounds.Width + " × " + screen.Bounds.Height + ", положение " + screen.Bounds.X + ", " + screen.Bounds.Y);
-			stringBuilder.AppendLine(flag ? "Эффект скрыт активным полноэкранным окном." : "Эффект разрешён на этом экране.");
+			stringBuilder.AppendLine("Масштаб Windows " + DisplayTools.Scale(screen));
+			int mask = preferences.DisplayMask(screen.DeviceName);
+			stringBuilder.AppendLine("Снег " + ((mask & 1) != 0 ? "включён" : "выключен") +
+				", гирлянды " + ((mask & 2) != 0 && preferences.Garland ? "включены" : "выключены") + ".");
+			if (flag)
+				stringBuilder.AppendLine("Эффекты скрыты активным полноэкранным окном.");
 			stringBuilder.AppendLine();
 		}
 		stringBuilder.AppendLine("Снег: " + preferences.Intensity + "%. Гирлянда: " + (preferences.Garland ? "включена" : "выключена") + ".");
-		stringBuilder.AppendLine("Настройки общие для всех экранов. На развёрнутых окнах гирлянда не размещается.");
-		MessageBox.Show(stringBuilder.ToString(), "Тихий снег · Экраны", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+		DisplayTools.Report(stringBuilder.ToString());
 	}
 
 	private void OpenOptions()
@@ -296,25 +304,37 @@ public sealed class SnowWindow : Form
 		{
 			BeginInvoke((Action)OpenOptions);
 		});
-		contextMenuStrip.Items.Add("Очистить снег и снеговиков", null, delegate
+		var snowMenu = new ToolStripMenuItem("Снег");
+		contextMenuStrip.Items.Add(snowMenu);
+		snowMenu.DropDownItems.Add("Пауза на 30 минут", null, (s, e) => PauseFor(TimeSpan.FromMinutes(30)));
+		snowMenu.DropDownItems.Add("Пауза на 2 часа", null, (s, e) => PauseFor(TimeSpan.FromHours(2)));
+		snowDriveItem = new ToolStripMenuItem("Показать событие: машина в снегу", null, (s, e) => ShowSnowDrive());
+		snowMenu.DropDownItems.Add(snowDriveItem);
+		snowMenu.DropDownItems.Add("Очистить снег и снеговиков", null, delegate
 		{
 			world.Clear();
 			Render();
 		});
-		contextMenuStrip.Items.Add(new ToolStripSeparator());
-		contextMenuStrip.Items.Add("Проверить экраны…", null, delegate
+		var helpMenu = new ToolStripMenuItem("Справка и обновления");
+		contextMenuStrip.Items.Add(helpMenu);
+		helpMenu.DropDownItems.Add("Проверить экраны…", null, delegate
 		{
 			ShowScreenStatus();
 		});
-		contextMenuStrip.Items.Add("Проверить обновления…", null, delegate
+		helpMenu.DropDownItems.Add("Проверить обновления…", null, delegate
 		{
 			CheckUpdates(true);
 		});
-		contextMenuStrip.Items.Add("Краткая справка", null, delegate
+		helpMenu.DropDownItems.Add("Что нового?", null, delegate
+		{
+			string version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+			Process.Start(new ProcessStartInfo("https://github.com/TechNickEvilCorp/Snowflake-on-Desktop/releases/tag/v" + version) { UseShellExecute = true });
+		});
+		helpMenu.DropDownItems.Add("Краткая справка", null, delegate
 		{
 			MessageBox.Show("Запуск: достаточно одного EXE. Установка и интернет не нужны.\n\nПравый щелчок по снежинке в трее — меню.\nДвойной щелчок — пауза; Ctrl+Shift+Q — выход, если сочетание свободно.\n\nВ настройках: снег, накопление, таяние, гирлянда и экономия ресурсов. Параметры общие для всех экранов.\nНа развёрнутых окнах гирлянды нет. Активное полноэкранное окно скрывает эффект на своём мониторе.\n\nДля обновления завершите старую версию через трей. Если включён автозапуск, нажмите «Применить» в настройках новой версии.\nНастройки сохраняются в %LOCALAPPDATA%\\QuietSnow. Перед удалением отключите автозапуск.", "Тихий снег · Справка", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 		});
-		contextMenuStrip.Items.Add("О приложении", null, delegate
+		helpMenu.DropDownItems.Add("О приложении", null, delegate
 		{
 			MessageBox.Show("Тихий снег V2\nСделали Codex, Василий и Никитос\n\nСнег и снеговики на рабочем столе.\n\nДвойной щелчок по значку — пауза.\nCtrl+Shift+Q — выход.\nНастройки сохраняются автоматически.\nРаботает без интернета и установки.", "Тихий снег", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 		});
@@ -356,7 +376,10 @@ public sealed class SnowWindow : Form
 
 	private void TogglePause()
 	{
+		resumeAt = null;
+		pauseTimer.Stop();
 		paused = !paused;
+		snowDriveItem.Enabled = !paused;
 		ExtraScenes.CancelInput(world);
 		world.MotionEffectsEnabled = !paused && !Suspended;
 		world.Release();
@@ -368,9 +391,35 @@ public sealed class SnowWindow : Form
 		TowRecovery.PauseIcon(tray, paused);
 	}
 
+	private void PauseFor(TimeSpan duration)
+	{
+		if (!paused)
+			TogglePause();
+		resumeAt = DateTime.UtcNow + duration;
+		pauseTimer.Start();
+	}
+
+	private void ShowSnowDrive()
+	{
+		if (paused || Suspended)
+			return;
+		RefreshWindows();
+		Point cursor = Cursor.Position;
+		cursor.Offset(-desktop.X, -desktop.Y);
+		if (!world.SnowDrive.Start(world, true, cursor))
+			tray.ShowBalloonTip(3200, "Тихий снег", "Нужен свободный участок у нижнего края экрана. Если заезд уже идёт, дождитесь его окончания.", ToolTipIcon.Info);
+		else
+			Render();
+	}
+
 	protected override void OnShown(EventArgs e)
 	{
 		base.OnShown(e);
+		pauseTimer.Tick += (s, args) =>
+		{
+			if (resumeAt.HasValue && DateTime.UtcNow >= resumeAt.Value)
+				TogglePause();
+		};
 		updateTimer.Tick += delegate
 		{
 			updateTimer.Interval = 6 * 60 * 60 * 1000;
@@ -574,9 +623,9 @@ public sealed class SnowWindow : Form
 		bool flag = overOptions || paused || Suspended || !preferences.Interactive || (!base.Capture && !world.HitTest(position));
 		if (flag != mousePassThrough)
 		{
-			mousePassThrough = flag;
 			int windowLong = Native.GetWindowLong(base.Handle, -20);
 			Native.SetWindowLong(base.Handle, -20, flag ? (windowLong | 0x20) : (windowLong & -33));
+			mousePassThrough = (Native.GetWindowLong(base.Handle, -20) & 0x20) != 0;
 			Native.SetWindowPos(base.Handle, IntPtr.Zero, 0, 0, 0, 0, 55u);
 			Cursor = (flag ? Cursors.Default : Cursors.Hand);
 		}
@@ -741,7 +790,8 @@ public sealed class SnowWindow : Form
 			{
 				return true;
 			}
-			bool shelf = CanDecorateWindow(text, Native.GetWindowLong(h, -16), windowLong, rectangle4);
+			bool shelf = (options == null || !options.IsHandleCreated || h != options.Handle) &&
+				CanDecorateWindow(text, Native.GetWindowLong(h, -16), windowLong, rectangle4);
 			candidates.Add(new WindowInfo(h.ToInt64().ToString(), rectangle4, shelf, Native.IsZoomed(h))
 			{
 				SuppressScreen = (h == foreground)
@@ -877,6 +927,7 @@ public sealed class SnowWindow : Form
 	{
 		closing = true;
 		updateTimer.Dispose();
+		pauseTimer.Dispose();
 		if (options != null)
 		{
 			options.Close();

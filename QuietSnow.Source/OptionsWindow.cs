@@ -48,6 +48,7 @@ internal sealed class OptionsWindow : Form
 		FlowLayoutPanel p2 = Page(tabControl, "Гирлянда");
 		FlowLayoutPanel flowLayoutPanel = Page(tabControl, "Работа");
 		VehicleOptions.Build(Page(tabControl, "Машины"), draft);
+		DisplayTools.Settings(Page(tabControl, "Экраны"), draft);
 		int intensity = draft.Intensity;
 		Action<int> set = delegate(int v)
 		{
@@ -79,21 +80,29 @@ internal sealed class OptionsWindow : Form
 			draft.Melt = b;
 		});
 		Note(p, "Отключение накопления убирает сугробы с выбранных поверхностей. Снеговики остаются. При интенсивности 0 новые снежинки не появляются.");
+		Control garlandPreview = DisplayTools.GarlandPreview(draft);
+		p2.Controls.Add(garlandPreview);
+		Slider(p2, "Отступ от края окна", 0, 35, draft.GarlandOffset, v => { draft.GarlandOffset = v; garlandPreview.Invalidate(); });
+		Slider(p2, "Провисание", 25, 175, draft.GarlandDrop, v => { draft.GarlandDrop = v; garlandPreview.Invalidate(); });
 		Toggle(p2, "Показывать гирлянду", draft.Garland, delegate(bool b)
 		{
 			draft.Garland = b;
+			garlandPreview.Invalidate();
 		});
 		Choice(p2, "Цветовая тема", new string[3] { "Разноцветная", "Тёплый белый", "Ледяная" }, draft.Theme, delegate(int v)
 		{
 			draft.Theme = v;
+			garlandPreview.Invalidate();
 		});
 		Slider(p2, "Размер лампочек", 60, 150, draft.LampSize, delegate(int v)
 		{
 			draft.LampSize = v;
+			garlandPreview.Invalidate();
 		});
 		Slider(p2, "Яркость", 10, 100, draft.Brightness, delegate(int v)
 		{
 			draft.Brightness = v;
+			garlandPreview.Invalidate();
 		});
 		Slider(p2, "Скорость мерцания · 0 — постоянный свет", 0, 200, draft.Twinkle, delegate(int v)
 		{

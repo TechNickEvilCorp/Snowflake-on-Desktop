@@ -755,7 +755,8 @@ internal static class RallyCar
 		}
 	}
 
-	internal static bool PaintVehicle(Graphics g, int id, float width, float x, float opacity, float? wheelPhase = null)
+	internal static bool PaintVehicle(Graphics g, int id, float width, float x, float opacity, float? wheelPhase = null,
+		float? frontWheelPhase = null)
 	{
 		width = RoadLane.RealWidth(id, width);
 		if (!VehicleOptions.TrackVehicle(g, id, width, x))
@@ -788,7 +789,7 @@ internal static class RallyCar
 			imageAttributes.SetColorMatrix(colorMatrix);
 			g.DrawImage(bitmap, Rectangle.Round(rectangleF), 0, 0, bitmap.Width, bitmap.Height, GraphicsUnit.Pixel, imageAttributes);
 		}
-		RoadTraffic.WheelSpokes(g, id, width, x, wheelPhase);
+		RoadTraffic.WheelSpokes(g, id, width, x, wheelPhase, frontWheelPhase);
 		return true;
 	}
 

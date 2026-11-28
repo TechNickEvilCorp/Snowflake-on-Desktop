@@ -306,6 +306,10 @@ public sealed class World
 	internal readonly List<SceneState> ConcurrentScenes = new();
 
 	internal SceneState ActiveScene = new SceneState();
+	internal readonly SnowDrive SnowDrive = new SnowDrive();
+	internal Preferences EffectPreferences;
+	internal bool DisplayAllows(ScreenArea screen, int flag) => EffectPreferences == null ||
+		(EffectPreferences.DisplayMask(screen.Id) & flag) != 0;
 	internal readonly SceneState[] RepeatableVehicleScenes = new SceneState[33];
 	internal SceneState BrakeRescueScene;
 	internal TrafficTowPair? GolfTrafficTow;
@@ -1051,6 +1055,7 @@ public sealed class World
 	{
 		time += dt;
 		VehicleOptions.Advance(this, dt);
+		SnowDrive.Step(this, dt);
 		foreach (Surface surface3 in Surfaces)
 		{
 			if (!surface3.Ground)
@@ -1414,6 +1419,7 @@ public sealed class World
 
 	internal void Clear()
 	{
+		SnowDrive.Clear(AnimationTime);
 		foreach (Surface surface in Surfaces)
 		{
 			Array.Clear(surface.Snow, 0, surface.Snow.Length);

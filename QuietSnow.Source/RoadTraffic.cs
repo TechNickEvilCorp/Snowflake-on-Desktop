@@ -155,7 +155,8 @@ internal static class RoadTraffic
 		return surface.HeightAt(x) * 0.42f + (surface.HeightAt(x - 10f) + surface.HeightAt(x + 10f)) * 0.19f + (surface.HeightAt(x - 19f) + surface.HeightAt(x + 19f)) * 0.1f;
 	}
 
-	internal static void WheelSpokes(Graphics g, int id, float width, float x, float? wheelPhase = null)
+	internal static void WheelSpokes(Graphics g, int id, float width, float x, float? wheelPhase = null,
+		float? frontWheelPhase = null)
 	{
 		WinterMotion.DriverInCabin(g, id, width, x);
 		if (id == 9 || id == 10 || id == 11 || id == 14 || id == 15 || id == 16 || id == 17)
@@ -172,7 +173,7 @@ internal static class RoadTraffic
 			float num4 = width * 0.025f;
 			for (int j = 0; j < 3; j++)
 			{
-				double num5 = num + (double)j * Math.PI * 2.0 / 3.0;
+				double num5 = (i == 1 && frontWheelPhase.HasValue ? frontWheelPhase.Value : num) + (double)j * Math.PI * 2.0 / 3.0;
 				g.DrawLine(Pens.DimGray, num2, num3, num2 + num4 * (float)Math.Cos(num5), num3 + num4 * (float)Math.Sin(num5));
 			}
 		}

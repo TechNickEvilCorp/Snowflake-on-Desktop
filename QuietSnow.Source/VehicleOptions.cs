@@ -536,6 +536,7 @@ internal static class VehicleOptions
 			}
 			drawingRescue = true;
 			ExtraScenes.Paint(g, world);
+			world.SnowDrive.Draw(g, world);
 			WinterMotion.PaintBrake(g, world);
 		}
 		finally
@@ -915,7 +916,8 @@ internal static class VehicleOptions
 	}
 
 	internal static void DrawUnit(Graphics g, int id, float x, float y, float sign, float angle, float aspect = 1f,
-		float? wheelPhase = null, bool hazards = false, bool brakeLights = false, bool repeatable = false)
+		float? wheelPhase = null, bool hazards = false, bool brakeLights = false, bool repeatable = false,
+		float? frontWheelPhase = null)
 	{
 		if (id == 32)
 		{
@@ -937,7 +939,7 @@ internal static class VehicleOptions
 				float width = CarWidth(id);
 				if (repeatable && !TrackVehicle(g, id, width, 0f, repeatable: true))
 					return;
-				if (!RallyCar.PaintVehicle(g, id, width, 0f, 1f, wheelPhase))
+				if (!RallyCar.PaintVehicle(g, id, width, 0f, 1f, wheelPhase, frontWheelPhase))
 					return;
 				if (id == 18 || id == 19)
 				{

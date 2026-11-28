@@ -30,6 +30,29 @@ internal static class Painter
 		Color.FromArgb(103, 225, 173),
 		Color.FromArgb(117, 185, 255)
 	};
+	private static readonly Dictionary<int, Bitmap> lampGlow = new Dictionary<int, Bitmap>();
+
+	private static Bitmap LampGlow(Color color, float level)
+	{
+		int alpha = (int)Math.Round(20f * level);
+		int key = (color.ToArgb() & 0xFFFFFF) | (alpha << 24);
+		if (lampGlow.TryGetValue(key, out Bitmap bitmap))
+			return bitmap;
+		bitmap = new Bitmap(30, 32, PixelFormat.Format32bppPArgb);
+		using (Graphics g = Graphics.FromImage(bitmap))
+		using (var ellipse = new GraphicsPath())
+		{
+			ellipse.AddEllipse(0, 0, 30, 32);
+			using var glow = new PathGradientBrush(ellipse)
+			{
+				CenterColor = Color.FromArgb((int)(165f * alpha / 20), color),
+				SurroundColors = new[] { Color.FromArgb(0, color) }
+			};
+			g.FillPath(glow, ellipse);
+		}
+		lampGlow.Add(key, bitmap);
+		return bitmap;
+	}
 
 	internal static void Draw(Graphics g, World world)
 	{
@@ -64,6 +87,8 @@ internal static class Painter
 		{
 			foreach (ScreenArea screen2 in world.Screens)
 			{
+				if (!world.DisplayAllows(screen2, 1))
+					continue;
 				GraphicsState gstate = g.Save();
 				g.SetClip(screen2.SnowArea, CombineMode.Intersect);
 				RallyCar.ClipWindows(g, world);
@@ -80,18 +105,23 @@ internal static class Painter
 		}
 		if (world.GarlandEnabled)
 		{
+			using Region displays = DisplayRegion(world, 2);
 			foreach (Surface surface2 in world.Surfaces)
 			{
 				if (!surface2.Ground)
 				{
 					GraphicsState gstate2 = g.Save();
 					Clip(g, surface2);
-					g.SetClip(new Rectangle(surface2.Bounds.Left, surface2.Bounds.Top, surface2.Bounds.Width, 64), CombineMode.Intersect);
+					g.SetClip(displays, CombineMode.Intersect);
+					g.SetClip(new Rectangle(surface2.Bounds.Left, surface2.Bounds.Top, surface2.Bounds.Width, 110), CombineMode.Intersect);
 					DrawGarland(g, surface2, world.AnimationTime, world);
 					g.Restore(gstate2);
 				}
 			}
 		}
+		GraphicsState snowClip = g.Save();
+		using (Region displays = DisplayRegion(world, 1))
+			g.SetClip(displays, CombineMode.Intersect);
 		foreach (Surface surface3 in world.Surfaces)
 		{
 			GraphicsState gstate3 = g.Save();
@@ -145,12 +175,15 @@ internal static class Painter
 				g.Restore(gstate5);
 			}
 		}
+		g.Restore(snowClip);
 		GraphicsState gstate6 = g.Save();
 		RallyCar.ClipWindows(g, world);
 		using (SolidBrush solidBrush3 = new SolidBrush(Color.White))
 		{
 			foreach (PlowSpray item6 in world.Spray)
 			{
+				if (!world.DisplayAllows(item6.Screen, 1))
+					continue;
 				GraphicsState gstate7 = g.Save();
 				g.SetClip(item6.Screen.SnowArea, CombineMode.Intersect);
 				solidBrush3.Color = Color.FromArgb((int)(220f * Math.Max(0f, 1f - item6.Age / item6.Life)), 255, 255, 255);
@@ -197,9 +230,26 @@ internal static class Painter
 		return 0.58f + 0.42f * (float)(0.5 + 0.5 * Math.Sin(time * 1.7 + (double)bulb * 0.72));
 	}
 
-	private static void DrawGarland(Graphics g, Surface surface, double time, World world)
+	private static Region DisplayRegion(World world, int flag)
 	{
-		_ = surface.Bounds;
+		var region = new Region();
+		region.MakeEmpty();
+		foreach (ScreenArea screen in world.Screens)
+			if (world.DisplayAllows(screen, flag))
+				region.Union(screen.SnowArea);
+		return region;
+	}
+
+	internal static void DrawGarland(Graphics g, Surface surface, double time, World world)
+	{
+		float offset = world.EffectPreferences?.GarlandOffset ?? 0;
+		float drop = (world.EffectPreferences?.GarlandDrop ?? 100) / 100f;
+		PointF Cord(int span, float fraction)
+		{
+			PointF p = surface.CordPoint(span, fraction);
+			p.Y = surface.Bounds.Top + (p.Y - surface.Bounds.Top) * drop + offset;
+			return p;
+		}
 		int garlandSpans = surface.GarlandSpans;
 		using Pen pen = new Pen(Color.FromArgb(220, 39, 76, 65), 1.4f);
 		using SolidBrush brush = new SolidBrush(Color.FromArgb(44, 78, 66));
@@ -210,14 +260,14 @@ internal static class Painter
 			{
 				float t = (float)j / 24f;
 				ref PointF reference = ref array[j];
-				reference = surface.CordPoint(i, t);
+				reference = Cord(i, t);
 			}
 			g.DrawLines(pen, array);
 			int num = 6;
 			for (int k = 0; k < num; k++)
 			{
 				float num2 = ((float)k + 0.5f) / (float)num;
-				PointF pointF = surface.CordPoint(i, num2);
+				PointF pointF = Cord(i, num2);
 				float x = pointF.X;
 				float y = pointF.Y;
 				GraphicsState gstate = g.Save();
@@ -227,14 +277,7 @@ internal static class Painter
 				g.TranslateTransform(0f - x, 0f - y);
 				Color baseColor = ((world.GarlandTheme == 1) ? Color.FromArgb(255, 221, 152) : ((world.GarlandTheme == 2) ? Color.FromArgb(165, 222, 255) : BulbColors[(i * num + k) % BulbColors.Length]));
 				float num3 = ((world.TwinkleSpeed == 0f) ? 1f : GarlandBrightness(time * (double)world.TwinkleSpeed, i * num + k)) * world.LightLevel;
-				using (GraphicsPath graphicsPath = new GraphicsPath())
-				{
-					graphicsPath.AddEllipse(x - 15f, y - 8f, 30f, 32f);
-					using PathGradientBrush pathGradientBrush = new PathGradientBrush(graphicsPath);
-					pathGradientBrush.CenterColor = Color.FromArgb((int)(165f * num3), baseColor);
-					pathGradientBrush.SurroundColors = new Color[1] { Color.FromArgb(0, baseColor) };
-					g.FillPath(pathGradientBrush, graphicsPath);
-				}
+				g.DrawImage(LampGlow(baseColor, num3), x - 15f, y - 8f, 30f, 32f);
 				g.FillRectangle(brush, x - 2f, y, 4f, 4f);
 				using (SolidBrush brush2 = new SolidBrush(Color.FromArgb(255, (int)(((float)(int)baseColor.R + (float)(255 - baseColor.R) * 0.12f) * num3), (int)(((float)(int)baseColor.G + (float)(255 - baseColor.G) * 0.12f) * num3), (int)(((float)(int)baseColor.B + (float)(255 - baseColor.B) * 0.12f) * num3))))
 				{
@@ -435,7 +478,10 @@ internal static class Painter
 		graphicsPath.AddLine(crest[num - 1], new PointF(crest[num - 1].X, (float)s.Bounds.Top + 0.4f));
 		graphicsPath.AddLine(crest[num - 1].X, (float)s.Bounds.Top + 0.4f, crest[0].X, (float)s.Bounds.Top + 0.4f);
 		graphicsPath.CloseFigure();
-		using (LinearGradientBrush linearGradientBrush = new LinearGradientBrush(new PointF(0f, s.Bounds.Top - 48), new PointF(0f, s.Bounds.Top + 2), Color.White, Color.FromArgb(229, 236, 242)))
+		float highest = s.Bounds.Top - 1f;
+		foreach (PointF point in crest)
+			highest = Math.Min(highest, point.Y);
+		using (LinearGradientBrush linearGradientBrush = new LinearGradientBrush(new PointF(0f, highest - 1f), new PointF(0f, s.Bounds.Top + 2), Color.White, Color.FromArgb(229, 236, 242)))
 		{
 			linearGradientBrush.InterpolationColors = new ColorBlend
 			{

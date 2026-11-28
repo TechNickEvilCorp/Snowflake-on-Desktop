@@ -55,6 +55,11 @@ internal sealed class Preferences
 
 	internal bool AutoEconomy = true;
 	internal bool AutoUpdate;
+	internal int GarlandOffset;
+	internal int GarlandDrop = 100;
+	internal Dictionary<string, int> DisplayMasks = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+	internal int DisplayMask(string id) => DisplayMasks.TryGetValue(id, out int mask) ? mask : 3;
 
 	internal int VehicleMask;
 
@@ -147,7 +152,9 @@ internal sealed class Preferences
 
 	internal Preferences Copy()
 	{
-		return (Preferences)MemberwiseClone();
+		var copy = (Preferences)MemberwiseClone();
+		copy.DisplayMasks = new Dictionary<string, int>(DisplayMasks, StringComparer.OrdinalIgnoreCase);
+		return copy;
 	}
 
 	internal void CopyFrom(Preferences other)
@@ -169,8 +176,16 @@ internal sealed class Preferences
 		}
 		if (int.TryParse(array[1], out var result))
 		{
+			if (array[0].StartsWith("display:", StringComparison.Ordinal) && result >= 0 && result <= 3)
+				DisplayMasks[array[0].Substring(8)] = result;
 			switch (array[0])
 			{
+			case "garlandOffset":
+				GarlandOffset = Math.Max(0, Math.Min(35, result));
+				break;
+			case "garlandDrop":
+				GarlandDrop = Math.Max(25, Math.Min(175, result));
+				break;
 			case "intensity":
 				if (result >= 0 && result <= 200)
 				{
@@ -249,7 +264,10 @@ internal sealed class Preferences
 
 	internal string ExtraText()
 	{
-		return string.Concat("\nintensity=" + Intensity + "\nopacity=" + Opacity + "\nperformance=" + Performance + "\ntheme=" + Theme + "\nlampSize=" + LampSize + "\nbrightness=" + Brightness + "\ntwinkle=" + Twinkle + "\nsway=" + Sway + "\nground=" + Ground + "\nwindows=" + Windows + "\nmelt=" + Melt + "\nsettle=" + Settle + "\nautoEconomy=" + AutoEconomy + "\nautoUpdate=" + AutoUpdate, VehicleOptions.Save(this));
+		var displaySettings = new StringBuilder("\ngarlandOffset=" + GarlandOffset + "\ngarlandDrop=" + GarlandDrop);
+		foreach (var display in DisplayMasks)
+			displaySettings.Append("\ndisplay:").Append(display.Key).Append('=').Append(display.Value);
+		return string.Concat("\nintensity=" + Intensity + "\nopacity=" + Opacity + "\nperformance=" + Performance + "\ntheme=" + Theme + "\nlampSize=" + LampSize + "\nbrightness=" + Brightness + "\ntwinkle=" + Twinkle + "\nsway=" + Sway + "\nground=" + Ground + "\nwindows=" + Windows + "\nmelt=" + Melt + "\nsettle=" + Settle + "\nautoEconomy=" + AutoEconomy + "\nautoUpdate=" + AutoUpdate, VehicleOptions.Save(this), displaySettings);
 	}
 
 	public Preferences()
