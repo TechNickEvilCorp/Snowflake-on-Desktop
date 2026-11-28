@@ -594,8 +594,13 @@ internal static class RallyCar
 				g.SetClip(new Rectangle(bounds.Left, bounds.Top - 120, bounds.Width, 120), CombineMode.Intersect);
 				RoadTraffic.ShiftLane(g, num17);
 				g.SmoothingMode = SmoothingMode.AntiAlias;
-				float num32 = (float)(bounds.Top - 1) - SnowAt(world, surface, num29);
-				float num33 = (float)(bounds.Top - 1) - SnowAt(world, surface, num30);
+				float num32 = VehicleOptions.FloorAt(world, surface, num29);
+				float num33 = VehicleOptions.FloorAt(world, surface, num30);
+				if (flag2)
+				{
+					num32 = RoadLane.AxleFloor(world, surface, num29, 116f, out _);
+					num33 = RoadLane.AxleFloor(world, surface, num30, 108f, out _);
+				}
 				RoadTraffic.AutomaticRoverUnhook(g, num29, num32, num30, num33, num17, num19, flag2);
 				if (flag2 && num19 >= 8.4 && num19 <= 16.0)
 				{
@@ -653,7 +658,7 @@ internal static class RallyCar
 		GraphicsState gstate = g.Save();
 		try
 		{
-			g.TranslateTransform(x, y + spin * (float)Math.Sin(time * 19.0));
+			g.TranslateTransform(x, y);
 			g.ScaleTransform(direction, 1f);
 			Color color = (rover ? Color.FromArgb(232, 63, 70) : Color.FromArgb(253, 253, 249));
 			Color color2 = (rover ? Color.FromArgb(115, 18, 36) : Color.FromArgb(166, 185, 199));
@@ -878,7 +883,7 @@ internal static class RallyCar
 		try
 		{
 			g.SetClip(new Rectangle(bounds.Left, bounds.Top - 93, bounds.Width, 93), CombineMode.Intersect);
-			g.TranslateTransform(x, RoadTraffic.LaneY((float)(bounds.Top - 1) - SnowAt(world, surface, x), direction));
+			g.TranslateTransform(x, RoadTraffic.LaneY(VehicleOptions.FloorAt(world, surface, x), direction));
 			g.ScaleTransform(direction, 1f);
 			PaintVehicle(g, id, width, 0f, 1f);
 		}
@@ -927,7 +932,7 @@ internal static class RallyCar
 				float num6 = Ease(Math.Min(num / 0.2f, (1f - num) / 0.2f));
 				float num7 = pivot.X + (float)Math.Cos(num3) * num5;
 				x = nominal + (num7 - nominal) * num6;
-				lift = (28f - 23f * num4) * num6;
+				lift = (9f - 8f * num4) * num6;
 				depth = num4 * num6;
 				facing = direction * (1f - num6) - num4 * direction * num6;
 				sliding = num6;
@@ -1189,7 +1194,7 @@ internal static class RallyCar
 				bool orbiting = sliding > 0.02f;
 				if ((!orbiting || (depth > 0f) == foreground) && !(x < (float)(bounds.Left - 120)) && !(x > (float)(bounds.Right + 120)))
 				{
-					float y = (float)(bounds.Top - 1) - SnowAt(world, surface, x) - lift;
+					float y = VehicleOptions.FloorAt(world, surface, x) - lift;
 					if (sliding > 0.02f)
 					{
 						for (int i = 0; i < 23; i++)

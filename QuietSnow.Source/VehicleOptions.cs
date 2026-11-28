@@ -853,7 +853,10 @@ internal static class VehicleOptions
 		{
 			num16 += (w.ManualY - num16) * (1f - Ease(num / 0.32f));
 		}
-		float num17 = FloorAt(w, ground, num8) - (manualAssistFound ? (22f * num10) : (21f * (1f - Ease(Math.Abs(num8 - num5) / 110f)) * (1f - Ease((num - 6.8f) / 0.45f))));
+		float assistWidth = num2 < 0 ? 126f : CarWidth(num2);
+		float lane = num < 6.8f ? RoadTraffic.LaneTransition(manualDirection, -manualDirection,
+			RoadTraffic.PassingOffset(num8, num5, manualDirection)) - RoadTraffic.LaneY(0f, manualDirection) : 0f;
+		float num17 = RoadLane.AxleFloor(w, ground, num8, assistWidth, out float assistPitch) + lane;
 		float num18 = ((num2 < 0) ? Ease((num - 7.8f) / 1.35f) : 0f);
 		GraphicsState gstate = g.Save();
 		try
@@ -870,8 +873,9 @@ internal static class VehicleOptions
 			}
 			if ((manualAssistFound || num >= 3.35f) && num9 < 530f)
 			{
-				DrawUnit(g, num2, num8, num17, sign, 0f, 1f - 0.36f * num10);
-				WinterMotion.RegisterAssist(w, ground, num2, num8, num17, sign, num5);
+				DrawUnit(g, num2, num8, num17, sign, assistPitch, 1f - 0.36f * num10);
+				WinterMotion.RegisterAssist(w, ground, num2, num8,
+					RoadTraffic.FromLaneY(RoadTraffic.LaneY(num17, manualDirection), sign), sign, num5);
 			}
 			DrawUnit(g, manualCar, num5, num16 - 5f * num18, manualDirection, -9f * num18, hazards: num >= 9.3f,
 				repeatable: !manualAssistFound && num < 3.35f);

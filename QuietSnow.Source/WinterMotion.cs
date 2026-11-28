@@ -162,7 +162,7 @@ internal static class WinterMotion
 		return 3.35f + (t - 3.35f) * 3.55f / (3.55f + num);
 	}
 
-	internal static void EnterTouareg(World w, float progress, float sign, ref float x, ref float facing, ref float turn, ref float lift)
+	internal static void EnterTouareg(World w, float progress, float sign, ref float x, ref float facing, ref float turn, ref float laneOffset)
 	{
 		float num = OuterEntry(w);
 		float num2 = ((num < x) ? 1 : (-1));
@@ -171,14 +171,14 @@ internal static class WinterMotion
 		{
 			facing = sign;
 			turn = 0f;
-			lift = 0f;
+			laneOffset = 0f;
 		}
 		else
 		{
 			float num3 = Smooth((progress - 0.76f) / 0.24f);
 			turn = (float)Math.Sin(Math.PI * (double)num3);
 			facing = ((num3 < 0.5f) ? num2 : sign);
-			lift = 5f * turn;
+			laneOffset = RoadTraffic.LaneTransition(num2, sign, num3) - RoadTraffic.LaneY(0f, sign);
 		}
 	}
 

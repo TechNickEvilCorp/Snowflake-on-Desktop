@@ -205,7 +205,16 @@ internal static class RoadTraffic
 		return p * p * (3f - 2f * p);
 	}
 
-	internal const float LaneSpacing = 12f;
+	internal const float LaneSpacing = 5f;
+
+	internal static float LaneTransition(float from, float to, float amount) =>
+		LaneY(0f, from) + (LaneY(0f, to) - LaneY(0f, from)) * Ease(amount);
+
+	internal static float PassingOffset(float x, float obstacle, float direction)
+	{
+		float distance = (x - obstacle) * direction;
+		return Ease((distance + 185f) / 65f) * (1f - Ease((distance - 62f) / 61f));
+	}
 
 	internal static bool InRoadPass(World world, float direction, float passing = 0f)
 	{
@@ -578,7 +587,7 @@ internal static class RoadTraffic
 		float x = w.ManualX + manualDirection * (num3 + num2 + 126f);
 		float facing = manualDirection;
 		float turn = 0f;
-		float lift = 0f;
+		float laneOffset = 0f;
 		if (t < 6.9f)
 		{
 			float num5 = Ease((t - 3.35f) / 3.5500002f);
@@ -590,11 +599,11 @@ internal static class RoadTraffic
 				x = num6 + (num7 - num6) * num5;
 				facing = ((num5 < 0.1f) ? w.ManualAssistDirection : ((num5 < 0.74f) ? ((float)((num7 >= num6) ? 1 : (-1))) : manualDirection));
 				turn = (float)Math.Sin(Math.PI * (double)num5);
-				lift = 21f * turn;
+				laneOffset = LaneTransition(w.ManualAssistDirection, manualDirection, num5) - LaneY(0f, manualDirection);
 			}
 			else
 			{
-				WinterMotion.EnterTouareg(w, num5, manualDirection, ref x, ref facing, ref turn, ref lift);
+				WinterMotion.EnterTouareg(w, num5, manualDirection, ref x, ref facing, ref turn, ref laneOffset);
 			}
 		}
 		if ((num4 < (float)(bounds.Left - 150) || num4 > (float)(bounds.Right + 150)) && (x < (float)(bounds.Left - 150) || x > (float)(bounds.Right + 150)))
@@ -607,7 +616,7 @@ internal static class RoadTraffic
 			g.SetClip(new Rectangle(bounds.Left, bounds.Top - 150, bounds.Width, 150), CombineMode.Intersect);
 			ShiftLane(g, manualDirection);
 			float num8 = VehicleOptions.FloorAt(w, surface, num4);
-			float num9 = VehicleOptions.FloorAt(w, surface, x) - lift;
+			float num9 = RoadLane.AxleFloor(w, surface, x, VehicleOptions.CarWidth(0), out float helperPitch) + laneOffset;
 			if (t >= 8.75f && t < 13.8f)
 			{
 				float num10 = num4 + manualDirection * 48f;
@@ -617,8 +626,8 @@ internal static class RoadTraffic
 			}
 			if (w.ManualAssistFound || t >= 3.35f)
 			{
-				VehicleOptions.DrawUnit(g, 0, x, num9, facing, 0f, 1f - 0.35f * turn);
-				WinterMotion.RegisterAssist(w, surface, 0, x, num9, facing, num4);
+				VehicleOptions.DrawUnit(g, 0, x, num9, facing, helperPitch, 1f - 0.35f * turn);
+				WinterMotion.RegisterAssist(w, surface, 0, x, FromLaneY(LaneY(num9, manualDirection), facing), facing, num4);
 			}
 			VehicleOptions.DrawUnit(g, 1, num4, num8, manualDirection, 0f, 1f,
 				repeatable: (!w.ManualAssistFound && t < 3.35f) || t >= 17.9f);
@@ -732,27 +741,26 @@ internal static class RoadTraffic
 		float num26 = ((num8 >= num10) ? (num25 + (num17 - num16)) : RallyCar.TerrainPosition(world, num25));
 		bool coupled = flag2 && num8 >= num10 + 1.4f;
 		bool golfLayer = InRoadPass(world, direction);
-		bool volvoLayer = flag2 && InRoadPass(world, num19);
+		float passing = !flag && num8 < num10 ? PassingOffset(num26, num17, direction) : 0f;
+		bool volvoLayer = flag2 && InRoadPass(world, num19, passing);
 		if (!golfLayer && !volvoLayer)
 			return;
 		if (coupled)
 			world.GolfTrafficTow = new TrafficTowPair(12, 13, num17, num26, direction, 2);
 		if (world.BrakeEnabled && world.BrakeTrafficTow is TrafficTowPair brake && brake.Cargo == 12)
 			return;
-		float num27 = (flag ? (23f * num20) : ((num8 < num10) ? (26f * (1f - Ease(Math.Abs(num26 - num17) / 122f))) : 0f));
 		Rectangle bounds = surface.Bounds;
 		if ((num17 < (float)(bounds.Left - 150) || num17 > (float)(bounds.Right + 150)) && (!flag2 || num26 < (float)(bounds.Left - 150) || num26 > (float)(bounds.Right + 150)))
 		{
 			return;
 		}
-		float num28 = LaneY(VehicleOptions.FloorAt(world, surface, num17), direction);
-		float num29 = LaneY(VehicleOptions.FloorAt(world, surface, num26), num19) - num27;
+		float num28 = LaneY(RoadLane.AxleFloor(world, surface, num17, 86f, out float golfPitch), direction);
+		float volvoFloor = RoadLane.AxleFloor(world, surface, num26, 98f, out float volvoPitch);
+		float num29 = volvoFloor + LaneTransition(num19, -num19, passing);
 		if (num20 > 0f)
 		{
 			float num30 = Ease((num8 - 5.8f) / 1.85f);
-			float num31 = LaneY(0f, direction);
-			float num32 = LaneY(0f, -direction);
-			num29 = VehicleOptions.FloorAt(world, surface, num26) - num27 + (num32 + (num31 - num32) * num30);
+			num29 = volvoFloor + LaneTransition(-direction, direction, num30);
 		}
 		bool flag3 = num8 >= 0f && num8 < num11;
 		GraphicsState gstate = g.Save();
@@ -773,6 +781,7 @@ internal static class RoadTraffic
 				try
 				{
 					g.TranslateTransform(num26, num29);
+				g.RotateTransform(volvoPitch);
 					g.ScaleTransform(num19 * (1f - 0.34f * num20), 1f);
 					g.FillEllipse(RallyCar.FaintShadow(), -47, -3, 94, 4);
 					world.ScriptedVehiclePose = true;
@@ -790,6 +799,7 @@ internal static class RoadTraffic
 			try
 			{
 				g.TranslateTransform(num17, num28);
+			g.RotateTransform(golfPitch);
 				g.ScaleTransform(direction, 1f);
 				g.FillEllipse(RallyCar.FaintShadow(), -41, -3, 82, 4);
 				world.ScriptedVehiclePose = true;

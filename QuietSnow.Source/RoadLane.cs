@@ -447,16 +447,27 @@ internal static class RoadLane
 			float num6 = w.TrafficDelta[num4];
 			float num7 = w.TrafficLane[num4] * (num > 0f ? -RoadTraffic.LaneSpacing : RoadTraffic.LaneSpacing);
 			float x = num2 + num6;
-			Surface surface2 = FindGround(w, x, num3) ?? surface;
-			num7 = ((id != 20) ? (num7 + (VehicleOptions.FloorAt(w, surface2, x) - VehicleOptions.FloorAt(w, surface, num2))) : (num7 + (VehicleOptions.FloorAt(w, surface2, x) - num3)));
+			num7 += AxleFloor(w, surface, x, width, out float pitch) - VehicleOptions.FloorAt(w, surface, num2);
 			if (Math.Abs(num6) > 0.015f || Math.Abs(num7) > 0.015f)
 			{
 				g.TranslateTransform(num6, num7, MatrixOrder.Append);
 			}
+			if (Math.Abs(pitch) > 0.025f && Math.Abs(spriteX) < 0.01f)
+				g.RotateTransform(pitch * num);
 		}
 	}
 
 	internal static float LaneChange(World w, int id) => w.TrafficLane?[GroupBase(id)] ?? 0f;
+
+	internal static float AxleFloor(World w, Surface ground, float x, float width, out float pitch)
+	{
+		float axle = width * 0.3f;
+		float left = VehicleOptions.FloorAt(w, ground, x - axle);
+		float right = VehicleOptions.FloorAt(w, ground, x + axle);
+		pitch = (float)(Math.Atan2(right - left, 2f * axle) * 180.0 / Math.PI);
+		pitch = Math.Max(-14f, Math.Min(14f, pitch));
+		return (left + right) * 0.5f;
+	}
 
 	private static float Ease(float x)
 	{

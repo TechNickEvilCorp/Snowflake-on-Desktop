@@ -581,7 +581,8 @@ internal static class ExtraTraffic
 					float num19 = Math.Max(0f, Math.Min(1f, (num3 - 1.1f - (float)i * 0.18f) / (2.85f + (float)i * 0.15f)));
 					float num20 = num18 * 22f * Smooth(num3 / 0.78f);
 					num15 = num17 + num20 + (num16 - num17 - num20) * Smooth(num19) + manualDirection * (num4 + num6);
-					num14 = 19f * (float)Math.Sin(Math.PI * (double)num19);
+					num14 = RoadTraffic.LaneY(0f, manualDirection) -
+						RoadTraffic.LaneTransition(num18, manualDirection, num19);
 					sign = ((num19 < 0.12f) ? num18 : ((num19 < 0.77f) ? ((float)((num16 >= num17) ? 1 : (-1))) : manualDirection));
 				}
 				if (!(num15 < (float)(bounds.Left - 80)) && !(num15 > (float)(bounds.Right + 80)))

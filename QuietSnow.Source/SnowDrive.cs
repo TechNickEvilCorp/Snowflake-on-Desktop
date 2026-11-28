@@ -204,7 +204,10 @@ internal sealed class SnowDrive
 		{
 			g.SetClip(RectangleF.FromLTRB(entrance, ground.Bounds.Top - 135, limit, ground.Bounds.Top), CombineMode.Intersect);
 			RallyCar.ClipWindows(g, world);
-			float y = ground.Bounds.Top - 1 - lift;
+			var contact = Sample(ground, x);
+			float axleHeight = (contact.Rear + contact.Front) * 0.5f;
+			float y = ground.Bounds.Top - 1 -
+				Math.Max(axleHeight - 2f, Math.Min(axleHeight + 2f, lift));
 			bool carLayer = RoadTraffic.InRoadPass(world, 1f);
 			if (phase == Phase.Approach || phase == Phase.Towing)
 			{
