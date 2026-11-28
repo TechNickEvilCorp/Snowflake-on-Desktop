@@ -1,5 +1,19 @@
 # QuietSnow V2
 
-Snow, holiday lights, snowmen and animated traffic for the Windows desktop.
+Снег, гирлянды, снеговики и анимированный транспорт на рабочем столе Windows. Программу сделали Codex, Василий и Никитос.
 
-Download the Windows executable from [GitHub Releases](https://github.com/TechNickEvilCorp/Snowflake-on-Desktop/releases).
+Скачайте `QuietSnow-v2.exe` из [последнего релиза](https://github.com/TechNickEvilCorp/Snowflake-on-Desktop/releases/latest) и запустите его. В меню снежинки в трее можно открыть настройки и вручную проверить обновления. Автоматическая установка включается во вкладке «Работа».
+
+## Сборка из исходников
+
+Установите Visual Studio 2022 или новее либо Visual Studio Build Tools с компонентами для классических приложений .NET. Из корня репозитория запустите в PowerShell:
+
+```powershell
+.\QuietSnow.Source\Build.ps1
+```
+
+Сборка создаёт `QuietSnow-v2.exe` в корне. Чтобы собрать новый EXE, пока текущий запущен, укажите другой путь в параметре `-OutputPath`. Исходники C# и ресурсы находятся в `QuietSnow.Source`.
+
+После сборки проверьте сценарии буксировки командой `.\tests\Verify-Towing.ps1`. Проверка рисует сцену на двух виртуальных мониторах и имитирует удержание и двойной щелчок.
+
+Для выпуска новой версии обновите `AssemblyVersion` и `AssemblyFileVersion` в `QuietSnow.Source/AssemblyInfo.cs`, создайте GitHub Release с соответствующим тегом (например, `v2.0.2`) и приложите файл `QuietSnow-v2.exe`. Приложение проверяет SHA-256, который GitHub указывает для файла релиза.
