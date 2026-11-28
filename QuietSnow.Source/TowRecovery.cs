@@ -355,7 +355,7 @@ internal static class TowRecovery
 		{
 			if (Visible(s, num3))
 			{
-				VehicleOptions.DrawUnit(g, w.ManualCar, num3, num7, sign, 0f, 1f);
+				VehicleOptions.DrawUnit(g, w.ManualCar, num3, num7, sign, 0f, 1f, repeatable: t < 1.8f);
 			}
 			return;
 		}

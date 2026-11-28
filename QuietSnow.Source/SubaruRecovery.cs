@@ -66,7 +66,7 @@ internal static class SubaruRecovery
 			float kick = Distance(age + 0.06f) - Distance(Math.Max(0, age - 0.06f));
 			float pitch = -sign * Math.Max(-5, Math.Min(5, kick * 0.55f)) * traction;
 			float phase = Math.Min(age, EscapeStart + 0.65f) * 37f + Distance(age) / 6f;
-			VehicleOptions.DrawUnit(g, 7, x, y, sign, pitch, 1f, phase);
+			VehicleOptions.DrawUnit(g, 7, x, y, sign, pitch, 1f, phase, repeatable: true);
 			DrawSnow(g, w, surface, age, sign, traction);
 		}
 		finally { g.Restore(state); }

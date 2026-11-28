@@ -139,6 +139,47 @@ internal static class ExtraScenes
 		}
 	}
 
+	internal static bool Restart(World w, SceneState scene, int id, float x, float y, float sign)
+	{
+		SceneState primary = w.ActiveScene;
+		int index = w.ConcurrentScenes.IndexOf(scene);
+		if ((scene != primary && index < 0) || scene.ManualCar < 0 || !SameVehicle(scene.ManualCar, id))
+			return false;
+
+		var replacement = new SceneState
+		{
+			ManualCar = -1,
+			IncidentKind = primary.IncidentKind,
+			BeetleIncidents = scene.BeetleIncidents,
+			LadaIncidents = scene.LadaIncidents
+		};
+		w.ActiveScene = replacement;
+		w.SceneStarting = true;
+		try
+		{
+			TowRecovery.Reset(w, id);
+			VehicleOptions.StartRescueAt(w, id, x, y, sign);
+		}
+		finally
+		{
+			w.SceneStarting = false;
+			w.ActiveScene = primary;
+		}
+		if (replacement.ManualCar < 0)
+			return false;
+		if (scene == primary)
+		{
+			w.ActiveScene = replacement;
+			w.PrimaryIncidentKind = replacement.IncidentKind;
+		}
+		else
+		{
+			primary.IncidentKind = w.PrimaryIncidentKind;
+			w.ConcurrentScenes[index] = replacement;
+		}
+		return true;
+	}
+
 	internal static void Paint(Graphics g, World w)
 	{
 		var concurrentScenes = w.ConcurrentScenes;
@@ -248,6 +289,7 @@ internal static class ExtraScenes
 		w.RecoveryHeld = false;
 		w.BrakeEnabled = false;
 		w.BrakeTrafficTow = null;
+		w.BrakeRescueScene = null;
 		w.VehicleButtonDown = false;
 		w.VehicleClickTime = 0;
 		w.TruckClickTime = 0;

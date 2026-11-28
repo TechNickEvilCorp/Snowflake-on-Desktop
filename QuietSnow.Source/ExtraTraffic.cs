@@ -452,7 +452,8 @@ internal static class ExtraTraffic
 				g.FillRectangle(brush, num9 - 16f, num10 - 3f, 32f, 4f);
 				g.DrawLine(pen, num9 - 14f, num10 - 1f, num9 + 14f, num10 - 1f);
 			}
-			VehicleOptions.DrawUnit(g, 20, num6, num7 - num8, manualDirection, 0f - num8, 1f);
+			VehicleOptions.DrawUnit(g, 20, num6, num7 - num8, manualDirection, 0f - num8, 1f,
+				repeatable: num < 1f || num >= num2);
 			if (flag)
 			{
 				if (num > 1.8f && num < 11.4f)
@@ -587,7 +588,8 @@ internal static class ExtraTraffic
 				{
 					float y = VehicleOptions.FloorAt(w, ground, num15) - num14;
 					VehicleOptions.DrawUnit(g, group + i, num15, y, sign, 0f,
-						hazards: !flag && i == num && num3 >= 7.8f, brakeLights: num3 < 1f);
+						hazards: !flag && i == num && num3 >= 7.8f, brakeLights: num3 < 1f,
+						repeatable: num3 >= (flag ? 10.25f : 11.65f));
 					if (i != num && num3 > 4.25f && num3 < 10f)
 					{
 						float num21 = Smooth((num3 - 4.25f) / 1.65f) * (1f - Smooth((num3 - 8.45f) / 1.55f));

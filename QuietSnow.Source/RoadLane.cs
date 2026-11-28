@@ -546,7 +546,8 @@ internal static class RoadLane
 		{
 			g.DrawLine(Pens.Goldenrod, num7 + dir * 45f, num8 - 6f, num6 - dir * 58f, num9 - 9f);
 		}
-		VehicleOptions.DrawUnit(g, w.ManualCar, num7, num8, dir, 0f, hazards: num3 > 12.5f);
+		VehicleOptions.DrawUnit(g, w.ManualCar, num7, num8, dir, 0f, hazards: num3 > 12.5f,
+			repeatable: num3 < 2.1f);
 		return true;
 	}
 

@@ -306,6 +306,8 @@ public sealed class World
 	internal readonly List<SceneState> ConcurrentScenes = new();
 
 	internal SceneState ActiveScene = new SceneState();
+	internal readonly SceneState[] RepeatableVehicleScenes = new SceneState[33];
+	internal SceneState BrakeRescueScene;
 	internal TrafficTowPair? GolfTrafficTow;
 	internal TrafficTowPair? RoverTrafficTow;
 	internal TrafficTowPair? BrakeTrafficTow;

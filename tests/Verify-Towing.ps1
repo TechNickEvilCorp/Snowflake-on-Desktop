@@ -95,6 +95,38 @@ Time $w 10.5
 Call 'WinterMotion' 'PollBrake' @($w) | Out-Null
 $scenes = $worldType.GetField('ConcurrentScenes',$flags).GetValue($w)
 Check ($w.ManualCar -eq 28 -and $scenes.Count -eq 1 -and $scenes[0].ManualCar -eq 12 -and $scenes[0].DispatchVehicle -eq 13) 'Existing unrelated recovery was overwritten'
+$w = World
+$w.IncidentKind = 1
+Call 'VehicleOptions' 'StartRescueAt' @($w,[int]7,[single]340,[single]739,[single]1,$null,$null,$null)
+for ($i = 0; $i -lt 3; $i++) {
+    $old = $w.ManualSince
+    Time $w ($old + 2)
+    Call 'VehicleOptions' 'BeginPaint' @($w)
+    $assembly.GetType('WinterDesktop.VehicleOptions').GetField('drawingRescue',$flags).SetValue($null,$true)
+    Call 'VehicleOptions' 'DrawRescue' @($g,$w,(Grounds $w)[0])
+    $hit = [Drawing.PointF]::new($w.VehicleCenters[7],$w.VehicleFeet[7]-20)
+    Check (Call 'VehicleOptions' 'TryPress' @($w,$hit)) 'Subaru refused another hold'
+    $w.VehicleButtonDown = $true
+    Time $w ($old + 2.49)
+    Call 'WinterMotion' 'PollBrake' @($w) | Out-Null
+    Check ($w.ManualSince -gt $old -and $w.ManualCar -eq 7 -and $w.IncidentKind -eq 1) 'Subaru did not restart the same recovery'
+    $w.VehicleButtonDown = $false
+}
+$w = World
+$w.IncidentKind = 2
+Call 'VehicleOptions' 'StartRescueAt' @($w,[int]13,[single]340,[single]739,[single]1,$null,$null,$null)
+for ($i = 0; $i -lt 3; $i++) {
+    $old = $w.ManualSince
+    Time $w ($old + 9)
+    Call 'VehicleOptions' 'BeginPaint' @($w)
+    $assembly.GetType('WinterDesktop.VehicleOptions').GetField('drawingRescue',$flags).SetValue($null,$true)
+    Call 'VehicleOptions' 'DrawRescue' @($g,$w,(Grounds $w)[0])
+    $hit = [Drawing.PointF]::new($w.VehicleCenters[13],$w.VehicleFeet[13]-20)
+    Check (Call 'VehicleOptions' 'TryPress' @($w,$hit)) 'Volvo refused another click'
+    Time $w ($old + 9.15)
+    Check (Call 'VehicleOptions' 'TryPress' @($w,$hit)) 'Volvo refused another double click'
+    Check ($w.ManualSince -gt $old -and $w.ManualCar -eq 13 -and $w.IncidentKind -eq 2) 'Volvo did not restart the same breakdown'
+}
 $g.Dispose()
 $b.Dispose()
-'Passed automatic Volvo in both directions, both bodies under braking, manual double-click, and concurrent recovery.'
+'Passed towing in both directions, concurrent recovery, and three repeat gestures each on the same Subaru and Volvo.'

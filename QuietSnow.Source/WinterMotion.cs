@@ -281,7 +281,8 @@ internal static class WinterMotion
 			g.SetClip(new Rectangle(bounds.Left, bounds.Top - 130, bounds.Width, 130), CombineMode.Intersect);
 			RoadTraffic.ShiftLane(g, manualDirection);
 			float num5 = VehicleOptions.FloorAt(w, surface, num4);
-			VehicleOptions.DrawUnit(g, 13, num4, num5, manualDirection, 0f, 1f);
+			VehicleOptions.DrawUnit(g, 13, num4, num5, manualDirection, 0f, 1f,
+				repeatable: num < 0.45f || num >= 8.2f);
 			if (num < 0.45f || num > 8.05f)
 			{
 				return true;
@@ -882,6 +883,7 @@ internal static class WinterMotion
 		}
 		w.HeldVehicle = num;
 		w.BrakeTrafficTow = TrafficTowPair.Find(w, num);
+		w.BrakeRescueScene = w.RepeatableVehicleScenes[num];
 		w.ClickedVehicle = num;
 		w.VehicleClickTime = animationTime;
 		w.VehicleHeldSince = w.AnimationTime;
@@ -1047,7 +1049,12 @@ internal static class WinterMotion
 
 	private static void StartFromBrakePose(World w, int id, float x)
 	{
-		VehicleOptions.StartRescueAt(w, id, x, RoadTraffic.FromLaneY(w.BrakeStartY, w.BrakeDirection),
+		SceneState repeat = w.BrakeRescueScene;
+		w.BrakeRescueScene = null;
+		float y = RoadTraffic.FromLaneY(w.BrakeStartY, w.BrakeDirection);
+		if (repeat != null && ExtraScenes.Restart(w, repeat, id, x, y, w.BrakeDirection))
+			return;
+		VehicleOptions.StartRescueAt(w, id, x, y,
 			w.BrakeDirection, id == 32 ? w.BrakePlowModel : null, id == 32 ? w.BrakePlowSnowLoad : null,
 			w.BrakeTrafficTow);
 		w.BrakeTrafficTow = null;

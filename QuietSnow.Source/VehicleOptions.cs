@@ -279,6 +279,7 @@ internal static class VehicleOptions
 		TowRecovery.ClearTarget(world);
 		world.GolfTrafficTow = null;
 		world.RoverTrafficTow = null;
+		Array.Clear(world.RepeatableVehicleScenes, 0, world.RepeatableVehicleScenes.Length);
 		paintingWorld = world;
 		drawingRescue = false;
 		if (world.VehicleHits == null)
@@ -294,10 +295,10 @@ internal static class VehicleOptions
 		}
 	}
 
-	internal static bool TrackVehicle(Graphics g, int id, float width, float x)
+	internal static bool TrackVehicle(Graphics g, int id, float width, float x, bool repeatable = false)
 	{
 		World world = paintingWorld;
-		if (world == null || drawingRescue || id < 0 || id >= 32)
+		if (world == null || (drawingRescue && !repeatable) || id < 0 || id >= 32)
 		{
 			return true;
 		}
@@ -305,11 +306,12 @@ internal static class VehicleOptions
 		{
 			id = 7;
 		}
-		if (ExtraScenes.Reserved(world, id))
+		if (!repeatable && ExtraScenes.Reserved(world, id))
 		{
 			return false;
 		}
-		RoadLane.Adjust(g, world, id, width, x);
+		if (!repeatable)
+			RoadLane.Adjust(g, world, id, width, x);
 		RectangleF rect = new RectangleF(x - width * 0.5f, -42f, width, 44f);
 		if (!g.IsVisible(rect))
 		{
@@ -350,6 +352,8 @@ internal static class VehicleOptions
 		world.VehicleCenters[id] = array[0].X;
 		world.VehicleFeet[id] = array[0].Y;
 		world.VehicleFaces[id] = num;
+		if (repeatable)
+			world.RepeatableVehicleScenes[id] = world.ActiveScene;
 		return WinterMotion.ShowBaseVehicle(world, id);
 	}
 
@@ -391,6 +395,10 @@ internal static class VehicleOptions
 
 	internal static void StartRescue(World world, int id)
 	{
+		if (world.RepeatableVehicleScenes[id] is SceneState scene
+			&& ExtraScenes.Restart(world, scene, id, world.VehicleCenters[id],
+				RoadTraffic.FromLaneY(world.VehicleFeet[id], world.VehicleFaces[id]), world.VehicleFaces[id]))
+			return;
 		StartRescueAt(world, id, world.VehicleCenters[id], RoadTraffic.FromLaneY(world.VehicleFeet[id], world.VehicleFaces[id]), world.VehicleFaces[id]);
 	}
 
@@ -846,7 +854,8 @@ internal static class VehicleOptions
 				DrawUnit(g, num2, num8, num17, sign, 0f, 1f - 0.36f * num10);
 				WinterMotion.RegisterAssist(w, ground, num2, num8, num17, sign, num5);
 			}
-			DrawUnit(g, manualCar, num5, num16 - 5f * num18, manualDirection, -9f * num18, hazards: num >= 9.3f);
+			DrawUnit(g, manualCar, num5, num16 - 5f * num18, manualDirection, -9f * num18, hazards: num >= 9.3f,
+				repeatable: !manualAssistFound && num < 3.35f);
 			if (num2 < 0 && num >= 6.8f)
 			{
 				float num21 = Ease((num - 6.8f) / 1f);
@@ -895,6 +904,8 @@ internal static class VehicleOptions
 
 	internal static bool RecoveryExpired(World w, double now)
 	{
+		if (w.HoldingVehicle && w.BrakeRescueScene == w.ActiveScene)
+			return false;
 		if (w.RecoveryStage == 4)
 			return now - w.RecoveryStageTime > WinterMotion.PairDuration(w);
 		double duration = SubaruRecovery.Applies(w)
@@ -904,7 +915,7 @@ internal static class VehicleOptions
 	}
 
 	internal static void DrawUnit(Graphics g, int id, float x, float y, float sign, float angle, float aspect = 1f,
-		float? wheelPhase = null, bool hazards = false, bool brakeLights = false)
+		float? wheelPhase = null, bool hazards = false, bool brakeLights = false, bool repeatable = false)
 	{
 		if (id == 32)
 		{
@@ -924,6 +935,8 @@ internal static class VehicleOptions
 			if (id >= 0)
 			{
 				float width = CarWidth(id);
+				if (repeatable && !TrackVehicle(g, id, width, 0f, repeatable: true))
+					return;
 				if (!RallyCar.PaintVehicle(g, id, width, 0f, 1f, wheelPhase))
 					return;
 				if (id == 18 || id == 19)

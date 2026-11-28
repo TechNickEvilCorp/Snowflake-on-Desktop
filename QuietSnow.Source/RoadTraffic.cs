@@ -490,7 +490,8 @@ internal static class RoadTraffic
 			}
 			float angle = manualDirection * -11f * (float)Math.Sin((double)num3 * Math.PI);
 			VehicleOptions.DrawUnit(g, manualCar, num6, num7 + (num8 - num7) * num3 - 18f * num3,
-				manualDirection, angle, hazards: flag && t >= 13f);
+				manualDirection, angle, hazards: flag && t >= 13f,
+				repeatable: t < 3.4f || (flag2 && t >= 13f));
 		}
 		finally
 		{
@@ -517,7 +518,8 @@ internal static class RoadTraffic
 			g.SetClip(new Rectangle(bounds.Left, bounds.Top - 155, bounds.Width, 155), CombineMode.Intersect);
 			ShiftLane(g, manualDirection);
 			float num5 = VehicleOptions.FloorAt(w, surface, num4);
-			VehicleOptions.DrawUnit(g, 28, num4, num5, manualDirection, 0f, 1f);
+			VehicleOptions.DrawUnit(g, 28, num4, num5, manualDirection, 0f, 1f,
+				repeatable: num < 1.3f || num >= 12f);
 			if (num < 1.3f || num >= 11.9f)
 			{
 				return;
@@ -610,7 +612,8 @@ internal static class RoadTraffic
 				VehicleOptions.DrawUnit(g, 0, x, num9, facing, 0f, 1f - 0.35f * turn);
 				WinterMotion.RegisterAssist(w, surface, 0, x, num9, facing, num4);
 			}
-			VehicleOptions.DrawUnit(g, 1, num4, num8, manualDirection, 0f, 1f);
+			VehicleOptions.DrawUnit(g, 1, num4, num8, manualDirection, 0f, 1f,
+				repeatable: (!w.ManualAssistFound && t < 3.35f) || t >= 17.9f);
 			WinterMotion.TowSpray(g, w, num4, num8, x, num9, manualDirection, t);
 			if (t >= 13.8f && t < 15.56f)
 			{
