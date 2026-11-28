@@ -23,6 +23,39 @@ namespace WinterDesktop;
 
 internal static class RoadLane
 {
+	internal struct Obstacle
+	{
+		internal int Id;
+		internal float X, Direction, Half, Speed;
+	}
+
+	internal static void TrackObstacle(Graphics g, World w, int id, float width)
+	{
+		if (!g.IsVisible(new RectangleF(-width / 2, -45f, width, 46f)))
+			return;
+		float[] pose;
+		using (Matrix matrix = g.Transform)
+			pose = matrix.Elements;
+		TrackObstacle(w, id, pose[4], pose[0] < 0f ? -1f : 1f, width);
+	}
+
+	internal static void TrackObstacle(World w, int id, float x, float direction, float width)
+	{
+		float speed = 0;
+		float closest = 70f;
+		if (w.RoadObstacleFrameStep > 0.001f && w.RoadObstacleFrameStep < 0.5f)
+		{
+			foreach (Obstacle previous in w.PreviousRoadObstacles)
+			{
+				float distance = Math.Abs(x - previous.X);
+				if (previous.Id != id || previous.Direction != direction || distance >= closest)
+					continue;
+				closest = distance;
+				speed = Math.Max(0f, Math.Min(240f, (x - previous.X) * direction / w.RoadObstacleFrameStep));
+			}
+		}
+		w.RoadObstacles.Add(new Obstacle { Id = id, X = x, Direction = direction, Half = width / 2, Speed = speed });
+	}
 	private const int Count = default(int);
 
 	internal static void ButtonPressed(World w)
@@ -72,6 +105,12 @@ internal static class RoadLane
 
 	internal static void BeginFrame(World w)
 	{
+		var expired = w.PreviousRoadObstacles;
+		w.PreviousRoadObstacles = w.RoadObstacles;
+		w.RoadObstacles = expired;
+		expired.Clear();
+		w.RoadObstacleFrameStep = (float)(w.AnimationTime - w.RoadObstacleFrame);
+		w.RoadObstacleFrame = w.AnimationTime;
 		if (w.TrafficSeen == null)
 		{
 			w.TrafficSeen = new bool[32];
@@ -253,13 +292,11 @@ internal static class RoadLane
 				CheckVehicle(num5, dir, snowplow.X, (!(snowplow.Travel < 0f)) ? 1 : (-1), (Math.Abs(snowplow.Travel) > 2f) ? 73 : 87, num9, num9, ref gap, ref frontSpeed, ref frontLimit, ref clear, safeRange, num);
 			}
 		}
-		if (w.ManualCar >= 0)
+		foreach (Obstacle active in w.PreviousRoadObstacles)
 		{
-			CheckVehicle(num5, dir, w.ManualX, w.ManualDirection, 0f, 64f, 64f, ref gap, ref frontSpeed, ref frontLimit, ref clear, safeRange, num);
-			if (w.RecoveryTarget.Width > 0f)
-			{
-				CheckVehicle(num5, dir, w.RecoveryTargetX, w.ManualDirection, 0f, 70f, 70f, ref gap, ref frontSpeed, ref frontLimit, ref clear, safeRange, num);
-			}
+			if (active.Id != id && GroupBase(active.Id) != id)
+				CheckVehicle(num5, dir, active.X, active.Direction, active.Speed, active.Half, active.Half,
+					ref gap, ref frontSpeed, ref frontLimit, ref clear, safeRange, num);
 		}
 		bool flag3 = w.TrafficPassing[id];
 		if (!flag3 && gap >= -10f && gap < 74f && CanOvertake(num8, frontSpeed, clear))
@@ -299,6 +336,18 @@ internal static class RoadLane
 			}
 			if (flag4)
 			{
+					foreach (Obstacle active in w.PreviousRoadObstacles)
+					{
+						float distance = Dist(num5, dir, active.X);
+						if (active.Direction == dir && distance <= 0f && distance > -(num2 + active.Half + 27f))
+						{
+							flag4 = false;
+							break;
+						}
+					}
+				}
+				if (flag4)
+				{
 				flag3 = false;
 			}
 		}
@@ -396,7 +445,7 @@ internal static class RoadLane
 		if (!flag2)
 		{
 			float num6 = w.TrafficDelta[num4];
-			float num7 = w.TrafficLane[num4] * (float)((num > 0f) ? (-11) : 11);
+			float num7 = w.TrafficLane[num4] * (num > 0f ? -RoadTraffic.LaneSpacing : RoadTraffic.LaneSpacing);
 			float x = num2 + num6;
 			Surface surface2 = FindGround(w, x, num3) ?? surface;
 			num7 = ((id != 20) ? (num7 + (VehicleOptions.FloorAt(w, surface2, x) - VehicleOptions.FloorAt(w, surface, num2))) : (num7 + (VehicleOptions.FloorAt(w, surface2, x) - num3)));
@@ -406,6 +455,8 @@ internal static class RoadLane
 			}
 		}
 	}
+
+	internal static float LaneChange(World w, int id) => w.TrafficLane?[GroupBase(id)] ?? 0f;
 
 	private static float Ease(float x)
 	{

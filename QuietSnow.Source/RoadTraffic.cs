@@ -205,13 +205,20 @@ internal static class RoadTraffic
 		return p * p * (3f - 2f * p);
 	}
 
+	internal const float LaneSpacing = 12f;
+
+	internal static bool InRoadPass(World world, float direction, float passing = 0f)
+	{
+		return world.RoadPaintPass == 0 || world.RoadPaintPass == ((direction > 0f) != (passing >= 0.5f) ? 1 : -1);
+	}
+
 	internal static float LaneY(float y, float direction)
 	{
 		if (!(direction < 0f))
 		{
 			return y;
 		}
-		return y - 4f;
+		return y - LaneSpacing;
 	}
 
 	internal static float FromLaneY(float y, float direction)
@@ -220,14 +227,14 @@ internal static class RoadTraffic
 		{
 			return y;
 		}
-		return y + 4f;
+		return y + LaneSpacing;
 	}
 
 	internal static void ShiftLane(Graphics g, float direction)
 	{
 		if (direction < 0f)
 		{
-			g.TranslateTransform(0f, -4f);
+			g.TranslateTransform(0f, -LaneSpacing);
 		}
 	}
 
@@ -235,7 +242,7 @@ internal static class RoadTraffic
 	{
 		if (direction < 0f)
 		{
-			g.TranslateTransform(0f, -4f);
+			g.TranslateTransform(0f, -LaneSpacing);
 		}
 	}
 
@@ -245,14 +252,14 @@ internal static class RoadTraffic
 		{
 			return y;
 		}
-		return y - 4f * (1f - Ease(amount));
+		return y - LaneSpacing * (1f - Ease(amount));
 	}
 
 	internal static void SubaruLane(Graphics g, float direction, float lift)
 	{
 		if (direction < 0f)
 		{
-			g.TranslateTransform(0f, -4f * (1f - Ease(lift / 24f)));
+			g.TranslateTransform(0f, -LaneSpacing * (1f - Ease(lift / 24f)));
 		}
 	}
 
@@ -724,6 +731,10 @@ internal static class RoadTraffic
 		float num25 = num + direction * num18;
 		float num26 = ((num8 >= num10) ? (num25 + (num17 - num16)) : RallyCar.TerrainPosition(world, num25));
 		bool coupled = flag2 && num8 >= num10 + 1.4f;
+		bool golfLayer = InRoadPass(world, direction);
+		bool volvoLayer = flag2 && InRoadPass(world, num19);
+		if (!golfLayer && !volvoLayer)
+			return;
 		if (coupled)
 			world.GolfTrafficTow = new TrafficTowPair(12, 13, num17, num26, direction, 2);
 		if (world.BrakeEnabled && world.BrakeTrafficTow is TrafficTowPair brake && brake.Cargo == 12)
@@ -739,8 +750,8 @@ internal static class RoadTraffic
 		if (num20 > 0f)
 		{
 			float num30 = Ease((num8 - 5.8f) / 1.85f);
-			float num31 = ((direction < 0f) ? (-29f) : 0f);
-			float num32 = -29f - num31;
+			float num31 = LaneY(0f, direction);
+			float num32 = LaneY(0f, -direction);
 			num29 = VehicleOptions.FloorAt(world, surface, num26) - num27 + (num32 + (num31 - num32) * num30);
 		}
 		bool flag3 = num8 >= 0f && num8 < num11;
@@ -749,14 +760,14 @@ internal static class RoadTraffic
 		{
 			g.SetClip(new Rectangle(bounds.Left, bounds.Top - 120, bounds.Width, 120), CombineMode.Intersect);
 			g.SmoothingMode = SmoothingMode.AntiAlias;
-			if (coupled)
+			if (coupled && golfLayer)
 			{
 				float num33 = num17 + direction * 42f;
 				float num34 = num26 - direction * 47f;
 				using Pen pen = new Pen(Color.FromArgb(214, 220, 163, 68), 1.9f);
 				g.DrawBezier(pen, num33, num28 - 7f, num33 + (num34 - num33) * 0.32f, num28 - 2f, num34 - (num34 - num33) * 0.32f, num29 - 2f, num34, num29 - 7f);
 			}
-			if (flag2)
+			if (volvoLayer)
 			{
 				GraphicsState gstate2 = g.Save();
 				try
@@ -773,6 +784,8 @@ internal static class RoadTraffic
 					g.Restore(gstate2);
 				}
 			}
+			if (!golfLayer)
+				return;
 			GraphicsState gstate3 = g.Save();
 			try
 			{
@@ -826,7 +839,7 @@ internal static class RoadTraffic
 				bool calling = num8 >= 3.1f && num8 < 5.8f;
 				float num39 = Ease((num8 - 0.6f) / 1.75f) * (1f - Ease((num8 - num11 + 2.5f) / 2.1f));
 				float x = num17 + direction * (9f + 40f * num39);
-				float y = VehicleOptions.FloorAt(world, surface, x);
+				float y = LaneY(VehicleOptions.FloorAt(world, surface, x), direction);
 				float step = (float)Math.Sin(world.AnimationTime * 13.0) * ((num39 > 0.02f && num39 < 0.98f) ? 2.2f : 0f);
 				RallyCar.DrawGolfDriver(g, x, y, direction, calling, step);
 			}

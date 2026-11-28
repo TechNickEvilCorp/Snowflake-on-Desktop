@@ -565,8 +565,10 @@ internal static class WinterMotion
 			g.SetClip(new Rectangle(bounds.Left, bounds.Top - 155, bounds.Width, 155), CombineMode.Intersect);
 			float num = (float)(w.AnimationTime - w.RecoveryStageTime);
 			var delays = PairDelays(w);
-			RescuePairCar(g, w, s, w.ManualCar, w.ManualX, w.ManualDirection, num - delays.Cargo);
-			RescuePairCar(g, w, s, w.DispatchVehicle, w.DispatchX, w.DispatchFacing, num - delays.Tow);
+			if (RoadTraffic.InRoadPass(w, w.ManualDirection))
+				RescuePairCar(g, w, s, w.ManualCar, w.ManualX, w.ManualDirection, num - delays.Cargo);
+			if (RoadTraffic.InRoadPass(w, w.DispatchFacing))
+				RescuePairCar(g, w, s, w.DispatchVehicle, w.DispatchX, w.DispatchFacing, num - delays.Tow);
 		}
 		finally
 		{
@@ -995,6 +997,8 @@ internal static class WinterMotion
 			return;
 		}
 		int heldVehicle = w.HeldVehicle;
+		if (!RoadTraffic.InRoadPass(w, w.BrakeDirection))
+			return;
 		if (!w.HoldingVehicle && w.AnimationTime - w.BrakeRelease >= 0.26)
 		{
 			w.BrakeEnabled = false;
@@ -1032,13 +1036,13 @@ internal static class WinterMotion
 					VehicleOptions.DrawUnit(g, pair.Tow, towX, towY, pair.Direction, 0f, brakeLights: w.HoldingVehicle);
 				}
 				else if (heldVehicle == 32)
-					RoadLane.DrawIncidentPlow(g, num, bounds.Top - 1f, brakeDirection, 0f, 1f,
+					RoadLane.DrawIncidentPlow(g, num, RoadTraffic.LaneY(bounds.Top - 1f, brakeDirection), brakeDirection, 0f, 1f,
 						w.BrakePlowModel, w.BrakePlowSnowLoad);
 				else
 					VehicleOptions.DrawUnit(g, heldVehicle == 21 ? -1 : heldVehicle, num, num2, brakeDirection,
 						0f, brakeLights: w.HoldingVehicle);
 				if (w.HoldingVehicle && heldVehicle == 32)
-					DrawBrakeLights(g, w, num, bounds.Top - 1f, brakeDirection, heldVehicle);
+					DrawBrakeLights(g, w, num, RoadTraffic.LaneY(bounds.Top - 1f, brakeDirection), brakeDirection, heldVehicle);
 			}
 			finally
 			{

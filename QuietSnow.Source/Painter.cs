@@ -191,33 +191,44 @@ internal static class Painter
 				g.Restore(gstate7);
 			}
 		}
+		try
+		{
+			world.RoadPaintPass = -1;
+			foreach (Snowplow plow in world.Plows)
+				RallyCar.Draw(g, plow.Ground, world);
+			DrawPlowLane(g, world);
+			VehicleOptions.PaintRoadTraffic(g, world);
+			g.Restore(gstate6);
+			foreach (Ball ball in world.Balls)
+			{
+				GraphicsState gstate9 = g.Save();
+				Surface surface = world.Anchor(ball);
+				if (surface != null)
+					Clip(g, surface);
+				DrawBall(g, ball);
+				g.Restore(gstate9);
+			}
+			RallyCar.ClipWindows(g, world);
+			world.RoadPaintPass = 1;
+			RallyCar.DrawFront(g, world);
+			DrawPlowLane(g, world);
+			VehicleOptions.PaintRoadTraffic(g, world);
+		}
+		finally { VehicleOptions.EndPaint(world); }
+	}
+
+	private static void DrawPlowLane(Graphics g, World world)
+	{
 		foreach (Snowplow plow in world.Plows)
 		{
-			RallyCar.Draw(g, plow.Ground, world);
-			if (plow.Active)
-			{
-				GraphicsState gstate8 = g.Save();
-				g.SetClip(plow.Screen.SnowArea, CombineMode.Intersect);
-				g.TranslateTransform(plow.X, plow.Ground.Bounds.Top - 1);
-				DrawCleaningVehicle(g, plow, world);
-				g.Restore(gstate8);
-			}
+			if (!plow.Active || !RoadTraffic.InRoadPass(world, plow.Travel))
+				continue;
+			GraphicsState saved = g.Save();
+			g.SetClip(plow.Screen.SnowArea, CombineMode.Intersect);
+			g.TranslateTransform(plow.X, RoadTraffic.LaneY(plow.Ground.Bounds.Top - 1, plow.Travel));
+			DrawCleaningVehicle(g, plow, world);
+			g.Restore(saved);
 		}
-		g.Restore(gstate6);
-		foreach (Ball ball in world.Balls)
-		{
-			GraphicsState gstate9 = g.Save();
-			Surface surface = world.Anchor(ball);
-			if (surface != null)
-			{
-				Clip(g, surface);
-			}
-			DrawBall(g, ball);
-			g.Restore(gstate9);
-		}
-		RallyCar.ClipWindows(g, world);
-		RallyCar.DrawFront(g, world);
-		VehicleOptions.EndPaint(g, world);
 	}
 
 	private static float WireY(float t, float top, float sag)

@@ -205,18 +205,29 @@ internal sealed class SnowDrive
 			g.SetClip(RectangleF.FromLTRB(entrance, ground.Bounds.Top - 135, limit, ground.Bounds.Top), CombineMode.Intersect);
 			RallyCar.ClipWindows(g, world);
 			float y = ground.Bounds.Top - 1 - lift;
+			bool carLayer = RoadTraffic.InRoadPass(world, 1f);
 			if (phase == Phase.Approach || phase == Phase.Towing)
 			{
 				float helperY = ground.Bounds.Top - 2 -
 					(ground.HeightAt(helperX - 26f) + ground.HeightAt(helperX + 26f)) * 0.5f;
-				if (phase == Phase.Towing)
+				if (phase == Phase.Towing && carLayer)
 					g.DrawLine(Pens.Goldenrod, x + 40, y - 8, helperX - 34, helperY - 8);
-				float lane = phase == Phase.Approach ? 22f * Math.Max(0f, Math.Min(1f, (x + 116f - helperX) / 65f)) : 0f;
-				if (pickup)
-					DrawPickup(g, helperX, helperY - lane);
-				else
-					DrawTractor(g, helperX, helperY - lane, world.AnimationTime);
+				float offset = phase == Phase.Approach
+					? Clamp01((helperX - x + 185) / 70f) * Clamp01((x + 116 - helperX) / 36f)
+					: 0f;
+				if (RoadTraffic.InRoadPass(world, 1f, offset))
+				{
+					helperY -= RoadTraffic.LaneSpacing * offset;
+					if (g.IsVisible(new RectangleF(helperX - 47f, helperY - 52f, 94f, 52f)))
+						RoadLane.TrackObstacle(world, -2, helperX, 1f, 94f);
+					if (pickup)
+						DrawPickup(g, helperX, helperY);
+					else
+						DrawTractor(g, helperX, helperY, world.AnimationTime);
+				}
 			}
+			if (!carLayer)
+				return;
 			if (phase == Phase.Spinning)
 			{
 				using var brush = new SolidBrush(Color.White);
@@ -241,6 +252,8 @@ internal sealed class SnowDrive
 		}
 		finally { g.Restore(saved); }
 	}
+
+	private static float Clamp01(float value) => Math.Max(0f, Math.Min(1f, value));
 
 	private static void DrawTractor(Graphics g, float x, float y, double time)
 	{

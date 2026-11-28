@@ -195,7 +195,6 @@ internal static class ExtraScenes
 			{
 				SceneState sceneState = concurrentScenes[i];
 				w.ActiveScene = sceneState;
-				TowRecovery.ClearTarget(w);
 				for (int j = 0; j < plows.Count; j++)
 				{
 					VehicleOptions.DrawRescue(g, w, ((Snowplow)plows[j]).Ground);
@@ -307,7 +306,8 @@ internal static class ExtraScenes
 		if (!orbit && w.TrafficSeen != null)
 		{
 			RoadLane.Plan(w, 7, x, direction, 100f, drift: false);
-			g.TranslateTransform(w.TrafficDelta[7], w.TrafficLane[7] * (float)((direction > 0f) ? (-11) : 11), MatrixOrder.Append);
+			g.TranslateTransform(w.TrafficDelta[7], w.TrafficLane[7] *
+				(direction > 0f ? -RoadTraffic.LaneSpacing : RoadTraffic.LaneSpacing), MatrixOrder.Append);
 		}
 	}
 }

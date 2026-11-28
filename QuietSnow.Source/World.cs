@@ -308,6 +308,11 @@ public sealed class World
 	internal SceneState ActiveScene = new SceneState();
 	internal readonly SnowDrive SnowDrive = new SnowDrive();
 	internal Preferences EffectPreferences;
+	internal int RoadPaintPass;
+	internal List<RoadLane.Obstacle> RoadObstacles = new List<RoadLane.Obstacle>();
+	internal List<RoadLane.Obstacle> PreviousRoadObstacles = new List<RoadLane.Obstacle>();
+	internal double RoadObstacleFrame;
+	internal float RoadObstacleFrameStep;
 	internal bool DisplayAllows(ScreenArea screen, int flag) => EffectPreferences == null ||
 		(EffectPreferences.DisplayMask(screen.Id) & flag) != 0;
 	internal readonly SceneState[] RepeatableVehicleScenes = new SceneState[33];

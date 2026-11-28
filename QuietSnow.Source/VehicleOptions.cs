@@ -277,6 +277,12 @@ internal static class VehicleOptions
 	{
 		RoadLane.BeginFrame(world);
 		TowRecovery.ClearTarget(world);
+		foreach (SceneState scene in world.ConcurrentScenes)
+		{
+			scene.RecoveryTarget = RectangleF.Empty;
+			scene.DispatchClickable = false;
+		}
+		world.RoadPaintPass = 0;
 		world.GolfTrafficTow = null;
 		world.RoverTrafficTow = null;
 		Array.Clear(world.RepeatableVehicleScenes, 0, world.RepeatableVehicleScenes.Length);
@@ -331,6 +337,11 @@ internal static class VehicleOptions
 			matrix.TransformPoints(array);
 			num = ((!(matrix.Elements[0] < 0f)) ? 1 : (-1));
 		}
+		if (!repeatable && !world.ScriptedVehiclePose &&
+			!RoadTraffic.InRoadPass(world, num, RoadLane.LaneChange(world, id)))
+			return false;
+		if (world.ScriptedVehiclePose && (id == 0 || id == 1 || id == 12 || id == 13))
+			RoadLane.TrackObstacle(g, world, id, width);
 		float num2 = float.MaxValue;
 		float num3 = float.MaxValue;
 		float num4 = float.MinValue;
@@ -508,7 +519,7 @@ internal static class VehicleOptions
 		RoadTraffic.DrawGolfTraffic(g, surface, world, direction, cruise, run, start, end);
 	}
 
-	internal static void EndPaint(Graphics g, World world)
+	internal static void PaintRoadTraffic(Graphics g, World world)
 	{
 		try
 		{
@@ -542,8 +553,13 @@ internal static class VehicleOptions
 		finally
 		{
 			drawingRescue = false;
-			paintingWorld = null;
 		}
+	}
+
+	internal static void EndPaint(World world)
+	{
+		world.RoadPaintPass = 0;
+		paintingWorld = null;
 	}
 
 	private static void DrawTaxis(Graphics g, World world)
@@ -765,6 +781,8 @@ internal static class VehicleOptions
 
 	internal static void DrawRescue(Graphics g, World w, Surface ground)
 	{
+		if (w.RecoveryStage != 4 && !RoadTraffic.InRoadPass(w, w.ManualDirection))
+			return;
 		if (SubaruRecovery.Applies(w))
 		{
 			SubaruRecovery.Draw(g, w, ground);
@@ -924,6 +942,8 @@ internal static class VehicleOptions
 			var scene = paintingWorld?.ActiveScene;
 			RoadLane.DrawIncidentPlow(g, x, y, sign, angle, aspect,
 				scene?.PlowModel ?? 1f, scene?.PlowSnowLoad ?? 0f);
+			if (paintingWorld != null && g.IsVisible(new RectangleF(x - 76f, y - 48f, 152f, 48f)))
+				RoadLane.TrackObstacle(paintingWorld, 32, x, sign, scene?.PlowModel >= 2.5f ? 252f : 152f);
 			if (paintingWorld != null && hazards)
 				WinterMotion.Hazards(g, paintingWorld, x, y, sign, id);
 			return;
@@ -957,6 +977,8 @@ internal static class VehicleOptions
 			if (paintingWorld != null)
 			{
 				int lightId = id < 0 ? 21 : id;
+				if (drawingRescue || paintingWorld.ScriptedVehiclePose)
+					RoadLane.TrackObstacle(g, paintingWorld, lightId, id < 0 ? 126f : CarWidth(id));
 				if (hazards)
 					WinterMotion.Hazards(g, paintingWorld, 0, 0, 1, lightId);
 				if (brakeLights)

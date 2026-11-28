@@ -511,18 +511,15 @@ internal static class RallyCar
 			num7 -= 2.0 * num6;
 			if (num7 < num8)
 			{
-				if (foreground)
-				{
-					float num13 = ((num12 % 2 == 0) ? 1 : (-1));
-					float x = ((num13 > 0f) ? num3 : num4) + num13 * (float)(num7 - 2.0) * 205f;
-					DrawCruise(g, surface, world, x, num13, 2, 118f);
-				}
+				float num13 = ((num12 % 2 == 0) ? 1 : (-1));
+				float x = ((num13 > 0f) ? num3 : num4) + num13 * (float)(num7 - 2.0) * 205f;
+				DrawCruise(g, surface, world, x, num13, 2, 118f);
 			}
 			else if (num7 < num8 + num9)
 			{
 				DrawLadas(g, surface, world, (float)(num7 - num8), (num12 % 2 == 0) ? 1 : (-1), num3, num4, foreground, num12);
 			}
-			else if (foreground)
+			else
 			{
 				float num14 = ((num12 % 2 != 0) ? 1 : (-1));
 				float num15 = ((num14 > 0f) ? num3 : num4);
@@ -532,7 +529,7 @@ internal static class RallyCar
 		}
 		else
 		{
-			if (!foreground || !VehicleOptions.ShowSUVs(world))
+			if (!VehicleOptions.ShowSUVs(world))
 			{
 				return;
 			}
@@ -546,6 +543,8 @@ internal static class RallyCar
 			bool flag = (num16 % 2 == 0) & VehicleOptions.Use(world, 4096);
 			bool flag2 = flag && WinterMotion.RangeIncident(world, num16) && VehicleOptions.Use(world, 1024)
 				&& !ExtraScenes.Reserved(world, 0) && !ExtraScenes.Reserved(world, 1);
+			if (flag2 && !RoadTraffic.InRoadPass(world, num17))
+				return;
 			float num18 = num5 * 0.57f;
 			double num19 = num7 - (double)(num18 / 154f);
 			double num20 = (flag2 ? 20 : 8);
@@ -672,8 +671,11 @@ internal static class RallyCar
 						g.FillEllipse(solidBrush, -30f - 62f * num, -2f - 36f * num + 15f * num * num + (float)(i % 4), 2f + 6f * num, 2f + 4f * num);
 					}
 				}
+				int id = rover ? 1 : 0;
+				float width = rover ? 116f : 108f;
+				if (!PaintVehicle(g, id, width, 0f, 1f))
+					return;
 				g.FillEllipse(FaintShadow(), -49, -3, 100, 5);
-				PaintVehicle(g, rover ? 1 : 0, rover ? 116 : 108, 0f, 1f);
 				if (frontDoor)
 				{
 					DrawDoor(g, paint, glass, 23f);
@@ -1047,7 +1049,7 @@ internal static class RallyCar
 				front = true;
 			}
 		}
-		if (num4 > 0f != foreground || num > (float)(bounds.Right + 110) || num + 110f < (float)bounds.Left)
+		if ((ball != null && (num4 > 0f) != foreground) || num > (float)(bounds.Right + 110) || num + 110f < (float)bounds.Left)
 		{
 			return;
 		}
@@ -1065,6 +1067,11 @@ internal static class RallyCar
 			RoadTraffic.MarkDrift(world, ball, num3 / 24f);
 			float num20 = (float)(bounds.Top - 1) - height - num3;
 			ExtraScenes.AttachSubaru(g, world, num + 49f, num2, ball != null);
+			if (ball == null && !RoadTraffic.InRoadPass(world, num2, RoadLane.LaneChange(world, 7)))
+			{
+				world.ScriptedVehiclePose = false;
+				return;
+			}
 			DrawExhaust(g, surface, world, num + 49f, num20, side, num2, animationTime, ball, radius, angle);
 			g.TranslateTransform(num, num20);
 			g.RotateTransform(pitch);
@@ -1179,7 +1186,8 @@ internal static class RallyCar
 				float span;
 				Ball pivot = WinterMotion.Orbit(world, surface, num3, direction, group: true, out span);
 				DriftPose(num3, direction, pivot, out var x, out var lift, out var facing, out var depth, out var sliding, span);
-				if (depth > 0f == foreground && !(x < (float)(bounds.Left - 120)) && !(x > (float)(bounds.Right + 120)))
+				bool orbiting = sliding > 0.02f;
+				if ((!orbiting || (depth > 0f) == foreground) && !(x < (float)(bounds.Left - 120)) && !(x > (float)(bounds.Right + 120)))
 				{
 					float y = (float)(bounds.Top - 1) - SnowAt(world, surface, x) - lift;
 					if (sliding > 0.02f)
@@ -1208,8 +1216,13 @@ internal static class RallyCar
 						g.RotateTransform((0f - depth) * 5f + (float)Math.Sin(world.AnimationTime * 4.0 + (double)num2) * 2f * sliding);
 						g.ScaleTransform((!(facing < 0f)) ? 1 : (-1), 1f);
 						float num9 = (float)((run % 3 == 2) ? 94 : 83) * (0.76f + 0.24f * Math.Abs(facing));
-						g.FillEllipse(FaintShadow(), (0f - num9) * 0.46f, -3f, num9 * 0.92f, 4f);
-						PaintVehicle(g, GroupSprite(run, num2), num9, 0f, 1f);
+						world.ScriptedVehiclePose = orbiting;
+						try
+						{
+							if (PaintVehicle(g, GroupSprite(run, num2), num9, 0f, 1f))
+								g.FillEllipse(FaintShadow(), -num9 * 0.46f, -3f, num9 * 0.92f, 4f);
+						}
+						finally { world.ScriptedVehiclePose = false; }
 					}
 					finally
 					{
